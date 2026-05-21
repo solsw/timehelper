@@ -8,6 +8,11 @@ import (
 // UnixSec is a helper type to marshal/unmarshal [time.Time] as a Unix time in seconds.
 type UnixSec time.Time
 
+// UnixSecFromSec returns UnixSec corresponding to the given Unix time in seconds.
+func UnixSecFromSec(sec int64) UnixSec {
+	return UnixSec(time.Unix(sec, 0).In(time.UTC))
+}
+
 // String returns decimal string representation of 't'.
 // String implements the [fmt.Stringer] interface.
 func (t UnixSec) String() string {
@@ -19,35 +24,15 @@ func (t UnixSec) MarshalText() ([]byte, error) {
 	return []byte(t.String()), nil
 }
 
-// used for testing
-func unmarshalSec(s string) (*UnixSec, error) {
-	sec, err := strconv.ParseInt(s, 0, 64)
-	if err != nil {
-		return nil, err
-	}
-	ut := UnixSec(time.Unix(sec, 0).In(time.UTC))
-	return &ut, nil
-}
-
 // UnmarshalText implements the [encoding.TextUnmarshaler] interface.
 // Time zone of the unmarshaled value is [time.UTC].
 func (t *UnixSec) UnmarshalText(text []byte) error {
-	ut, err := unmarshalSec(string(text))
+	sec, err := strconv.ParseInt(string(text), 10, 64)
 	if err != nil {
 		return err
 	}
-	*t = *ut
+	*t = UnixSecFromSec(sec)
 	return nil
-}
-
-// used for testing
-func parseSec(sec int64) UnixSec {
-	return UnixSec(time.Unix(int64(sec), 0).In(time.UTC))
-}
-
-// ParseSec parses seconds to UnixSec.
-func (t *UnixSec) ParseSec(sec int64) {
-	*t = parseSec(sec)
 }
 
 // MarshalJSON implements the [encoding/json.Marshaler] interface.

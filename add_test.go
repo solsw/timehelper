@@ -65,6 +65,20 @@ func TestAddMonth(t *testing.T) {
 			},
 			want: TimeYMD(1959, time.September, 30),
 		},
+		{name: "8",
+			args: args{
+				t:    TimeYMD(2020, time.January, 15),
+				mons: -12,
+			},
+			want: TimeYMD(2019, time.January, 15),
+		},
+		{name: "9",
+			args: args{
+				t:    TimeYMD(2020, time.March, 1),
+				mons: -24,
+			},
+			want: TimeYMD(2018, time.March, 1),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

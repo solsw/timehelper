@@ -264,6 +264,13 @@ func TestYearDiff(t *testing.T) {
 			},
 			want: -60,
 		},
+		{name: "7",
+			args: args{
+				t1: TimeYMD(2020, 3, 1),
+				t2: TimeYMD(2021, 3, 1),
+			},
+			want: 1,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

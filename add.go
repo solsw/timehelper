@@ -14,12 +14,10 @@ func AddMonth(t time.Time, mons int) time.Time {
 	// zero-based offset (relative to initial year) of resulting month
 	off2 := int(month) - 1 + mons
 	year += off2 / 12
-	if off2 < 0 {
-		year--
-	}
 	// zero-based number (in resulting year) of resulting month
 	mon2 := off2 % 12
 	if mon2 < 0 {
+		year--
 		mon2 += 12
 	}
 	month = time.Month(mon2 + 1)

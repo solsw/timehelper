@@ -24,6 +24,8 @@ func ValidWeekday(weekday time.Weekday) error {
 // ValidWeek reports whether 'week' is valid for 'year'.
 func ValidWeek(year, week int) error {
 	_, lastWeek := TimeYMD(year, time.December, 31).ISOWeek()
+	// Dec 31 can belong to week 1 of the next year (when it falls Mon–Wed);
+	// in that case the current year's last ISO week is 52.
 	if lastWeek == 1 {
 		lastWeek = 52
 	}

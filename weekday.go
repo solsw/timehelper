@@ -23,6 +23,8 @@ func NextWeekday(weekday time.Weekday) time.Weekday {
 // WeekdaysInYear returns number of 'weekdays' in the 'year'.
 func WeekdaysInYear(year int, weekday time.Weekday) int {
 	jan1Weekday := TimeYMD(year, time.January, 1).Weekday()
+	// 365 days = 52×7 + 1: the extra day falls on Jan 1's weekday → that weekday occurs 53 times.
+	// 366 days = 52×7 + 2: the two extra days are Jan 1's weekday and the next → both occur 53 times.
 	if (jan1Weekday == weekday) || (jan1Weekday == PrevWeekday(weekday) && IsLeapYear(year)) {
 		return 53
 	}

@@ -6,6 +6,33 @@ import (
 	"time"
 )
 
+func TestUnixMsecFromMsec(t *testing.T) {
+	type args struct {
+		msec int64
+	}
+	tests := []struct {
+		name string
+		args args
+		want UnixMsec
+	}{
+		{name: "0",
+			args: args{msec: 0},
+			want: UnixMsec(TimeYMD(1970, 1, 1)),
+		},
+		{name: "1",
+			args: args{msec: 1702828942634},
+			want: UnixMsec(time.Date(2023, 12, 17, 16, 2, 22, 634000000, time.UTC)),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := UnixMsecFromMsec(tt.args.msec); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("UnixMsecFromMsec() = %v, want %v", time.Time(got), time.Time(tt.want))
+			}
+		})
+	}
+}
+
 func TestUnixMsec_String(t *testing.T) {
 	tests := []struct {
 		name string
@@ -26,66 +53,36 @@ func TestUnixMsec_String(t *testing.T) {
 	}
 }
 
-func Test_unmarshalMsec(t *testing.T) {
-	ut1 := UnixMsec(TimeYMD(2006, 1, 2))
-	type args struct {
-		s string
-	}
+func TestUnixMsec_UnmarshalText(t *testing.T) {
 	tests := []struct {
 		name    string
-		args    args
-		want    *UnixMsec
+		text    string
+		want    UnixMsec
 		wantErr bool
 	}{
 		{name: "00",
-			args:    args{s: ""},
+			text:    "",
 			wantErr: true,
 		},
 		{name: "01",
-			args:    args{s: "qwerty"},
+			text:    "qwerty",
 			wantErr: true,
 		},
 		{name: "1",
-			args: args{s: "1136160000000"},
-			want: &ut1,
+			text: "1136160000000",
+			want: UnixMsec(TimeYMD(2006, 1, 2)),
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := unmarshalMsec(tt.args.s)
+			var got UnixMsec
+			err := got.UnmarshalText([]byte(tt.text))
 			if (err != nil) != tt.wantErr {
-				t.Errorf("unmarshalMsec() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("UnixMsec.UnmarshalText() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("unmarshalMsec() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_parseMsec(t *testing.T) {
-	type args struct {
-		msec int64
-	}
-	tests := []struct {
-		name string
-		args args
-		want UnixMsec
-	}{
-		{name: "0",
-			args: args{msec: 0},
-			want: UnixMsec(TimeYMD(1970, 1, 1)),
-		},
-		{name: "1",
-			args: args{msec: 1702828942634},
-			want: UnixMsec(time.Date(2023, 12, 17, 16, 2, 22, 634000000, time.UTC)),
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := parseMsec(tt.args.msec); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("parseMsec() = %v, want %v", time.Time(got), time.Time(tt.want))
+			if !tt.wantErr && !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("UnixMsec.UnmarshalText() = %v, want %v", time.Time(got), time.Time(tt.want))
 			}
 		})
 	}

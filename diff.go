@@ -41,6 +41,8 @@ func MonthDiff(t1, t2 time.Time) int {
 	if r == 0 {
 		return 0
 	}
+	// A month is complete only when the later date has reached the same day-of-month
+	// as the earlier date (e.g. Mar 31 → Apr 30 = 0 months; Mar 31 → May 1 = 1 month).
 	if after.Day() < before.Day() {
 		r--
 	}
@@ -68,7 +70,10 @@ func YearDiff(t1, t2 time.Time) int {
 	if r == 0 {
 		return 0
 	}
-	if after.YearDay() < before.YearDay() {
+	// A year is complete only when the later date has reached the same month and
+	// day-of-month as the earlier date (e.g. Feb 29 → Feb 28 next year = 0 years).
+	if after.Month() < before.Month() ||
+		(after.Month() == before.Month() && after.Day() < before.Day()) {
 		r--
 	}
 	if negative {

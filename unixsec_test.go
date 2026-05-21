@@ -6,6 +6,33 @@ import (
 	"time"
 )
 
+func TestUnixSecFromSec(t *testing.T) {
+	type args struct {
+		sec int64
+	}
+	tests := []struct {
+		name string
+		args args
+		want UnixSec
+	}{
+		{name: "0",
+			args: args{sec: 0},
+			want: UnixSec(TimeYMD(1970, 1, 1)),
+		},
+		{name: "1",
+			args: args{sec: 1257894000},
+			want: UnixSec(time.Date(2009, 11, 10, 23, 0, 0, 0, time.UTC)),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := UnixSecFromSec(tt.args.sec); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("UnixSecFromSec() = %v, want %v", time.Time(got), time.Time(tt.want))
+			}
+		})
+	}
+}
+
 func TestUnixSec_String(t *testing.T) {
 	tests := []struct {
 		name string
@@ -26,66 +53,36 @@ func TestUnixSec_String(t *testing.T) {
 	}
 }
 
-func Test_unmarshalSec(t *testing.T) {
-	ut1 := UnixSec(TimeYMD(2006, 1, 2))
-	type args struct {
-		s string
-	}
+func TestUnixSec_UnmarshalText(t *testing.T) {
 	tests := []struct {
 		name    string
-		args    args
-		want    *UnixSec
+		text    string
+		want    UnixSec
 		wantErr bool
 	}{
 		{name: "00",
-			args:    args{s: ""},
+			text:    "",
 			wantErr: true,
 		},
 		{name: "01",
-			args:    args{s: "qwerty"},
+			text:    "qwerty",
 			wantErr: true,
 		},
 		{name: "1",
-			args: args{s: "1136160000"},
-			want: &ut1,
+			text: "1136160000",
+			want: UnixSec(TimeYMD(2006, 1, 2)),
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := unmarshalSec(tt.args.s)
+			var got UnixSec
+			err := got.UnmarshalText([]byte(tt.text))
 			if (err != nil) != tt.wantErr {
-				t.Errorf("unmarshalSec() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("UnixSec.UnmarshalText() error = %v, wantErr %v", err, tt.wantErr)
 				return
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("unmarshalSec() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func Test_parseSec(t *testing.T) {
-	type args struct {
-		sec int64
-	}
-	tests := []struct {
-		name string
-		args args
-		want UnixSec
-	}{
-		{name: "0",
-			args: args{sec: 0},
-			want: UnixSec(TimeYMD(1970, 1, 1)),
-		},
-		{name: "1",
-			args: args{sec: 1257894000},
-			want: UnixSec(time.Date(2009, 11, 10, 23, 0, 0, 0, time.UTC)),
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := parseSec(tt.args.sec); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("parseSec() = %v, want %v", time.Time(got), time.Time(tt.want))
+			if !tt.wantErr && !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("UnixSec.UnmarshalText() = %v, want %v", time.Time(got), time.Time(tt.want))
 			}
 		})
 	}
