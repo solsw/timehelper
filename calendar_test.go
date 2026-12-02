@@ -107,3 +107,30 @@ func TestGregorianToJulian(t *testing.T) {
 		})
 	}
 }
+
+func TestCenturyCalendarConversions(t *testing.T) {
+	for _, pair := range []struct{ julian, gregorian Date }{
+		{Date{1582, 10, 5}, Date{1582, 10, 15}},
+		{Date{1700, 2, 29}, Date{1700, 3, 11}},
+		{Date{1800, 2, 29}, Date{1800, 3, 12}},
+		{Date{1900, 2, 16}, Date{1900, 2, 28}},
+		{Date{1900, 2, 17}, Date{1900, 3, 1}},
+		{Date{1900, 2, 29}, Date{1900, 3, 13}},
+		{Date{1900, 3, 1}, Date{1900, 3, 14}},
+		{Date{2000, 2, 29}, Date{2000, 3, 13}},
+		{Date{2100, 2, 29}, Date{2100, 3, 14}},
+		{Date{2200, 2, 14}, Date{2200, 2, 28}},
+	} {
+		if got, err := JulianToGregorian(pair.julian); err != nil || got != pair.gregorian {
+			t.Errorf("JulianToGregorian(%v) = %v, %v; want %v", pair.julian, got, err, pair.gregorian)
+		}
+		if got, err := GregorianToJulian(pair.gregorian); err != nil || got != pair.julian {
+			t.Errorf("GregorianToJulian(%v) = %v, %v; want %v", pair.gregorian, got, err, pair.julian)
+		}
+	}
+	for _, d := range []Date{{1582, 10, 4}, {2200, 2, 15}, {1901, 2, 29}, {1900, 2, 30}} {
+		if _, err := JulianToGregorian(d); err == nil {
+			t.Errorf("JulianToGregorian(%v) succeeded", d)
+		}
+	}
+}

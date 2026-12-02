@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 	"time"
+	_ "time/tzdata"
 )
 
 func TestWeekdaysInYear(t *testing.T) {
@@ -167,5 +168,38 @@ func TestLastWeekdayInYear(t *testing.T) {
 				t.Errorf("LastWeekdayInYear() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestClosestWeekdayAcrossSkippedDate(t *testing.T) {
+	apia, err := time.LoadLocation("Pacific/Apia")
+	if err != nil {
+		t.Fatal(err)
+	}
+	localNoon := func(year int, month time.Month, day int) time.Time {
+		return time.Date(year, month, day, 12, 0, 0, 0, apia)
+	}
+	if got, want := NextClosestWeekday(localNoon(2011, 12, 29), time.Friday), localNoon(2012, 1, 6); got != want {
+		t.Errorf("next Friday = %v; want %v", got, want)
+	}
+	if got, want := PrevClosestWeekday(localNoon(2011, 12, 31), time.Friday), localNoon(2011, 12, 23); got != want {
+		t.Errorf("previous Friday = %v; want %v", got, want)
+	}
+}
+
+func TestClosestWeekdayAcrossSkippedMidnight(t *testing.T) {
+	havana, err := time.LoadLocation("America/Havana")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Cuba advanced from Saturday 23:59:59 to Sunday 01:00.
+	for _, got := range []time.Time{
+		NextClosestWeekday(time.Date(2020, 3, 7, 0, 0, 0, 0, havana), time.Sunday),
+		PrevClosestWeekday(time.Date(2020, 3, 9, 0, 0, 0, 0, havana), time.Sunday),
+	} {
+		want := time.Date(2020, 3, 8, 1, 0, 0, 0, havana)
+		if got != want {
+			t.Errorf("closest Sunday = %v; want %v", got, want)
+		}
 	}
 }

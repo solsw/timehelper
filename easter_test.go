@@ -59,3 +59,11 @@ func TestOrthodoxEaster(t *testing.T) {
 		})
 	}
 }
+
+func TestOrthodoxEasterOutsideConversionRange(t *testing.T) {
+	for _, want := range []Date{{1500, 4, 29}, {1582, 4, 25}, {2200, 4, 6}, {2300, 4, 15}} {
+		if got := OrthodoxEaster(want.Year); got != want {
+			t.Errorf("OrthodoxEaster(%d) = %v; want %v", want.Year, got, want)
+		}
+	}
+}

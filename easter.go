@@ -29,10 +29,14 @@ func CatholicEaster(year int) Date {
 	return Date{year, time.Month(month), day}
 }
 
-// OrthodoxEaster returns [Gregorian] date for orthodox Easter for the 'year'.
+// OrthodoxEaster returns the proleptic [Gregorian] date of Orthodox Easter
+// for a positive year. It returns Date{} for a nonpositive year.
 //
 // [Gregorian]: https://en.wikipedia.org/wiki/Gregorian_calendar
 func OrthodoxEaster(year int) Date {
+	if year <= 0 {
+		return Date{}
+	}
 	// calculates month and day for 'year' of Julian calendar according to Jean Meeus Astronomical Algorithms
 	// https://en.wikipedia.org/wiki/Date_of_Easter
 	// https://ru.wikipedia.org/wiki/%D0%9F%D0%B0%D1%81%D1%85%D0%B0%D0%BB%D0%B8%D1%8F
@@ -44,6 +48,5 @@ func OrthodoxEaster(year int) Date {
 	month := (d + e + 114) / 31
 	day := ((d + e + 114) % 31) + 1
 
-	res, _ := JulianToGregorian(Date{year, time.Month(month), day})
-	return res
+	return DateFromTime(gregorianTime(Date{year, time.Month(month), day}))
 }

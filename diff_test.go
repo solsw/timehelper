@@ -280,3 +280,44 @@ func TestYearDiff(t *testing.T) {
 		})
 	}
 }
+
+func TestWholeUnitBoundaries(t *testing.T) {
+	start := time.Date(2024, 1, 1, 12, 0, 0, 1, time.UTC)
+	for _, tc := range []struct {
+		name string
+		diff func(time.Time, time.Time) int
+		end  time.Time
+	}{
+		{"day", DayDiff, start.Add(Day)},
+		{"week", WeekDiff, start.Add(Week)},
+		{"month", MonthDiff, start.AddDate(0, 1, 0)},
+		{"year", YearDiff, start.AddDate(1, 0, 0)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			short := tc.end.Add(-time.Nanosecond)
+			if a, b := tc.diff(start, short), tc.diff(short, start); a != 0 || b != 0 {
+				t.Errorf("one nanosecond short: forward %d, reverse %d; want 0, 0", a, b)
+			}
+			if a, b := tc.diff(start, tc.end), tc.diff(tc.end, start); a != 1 || b != -1 {
+				t.Errorf("exact boundary: forward %d, reverse %d; want 1, -1", a, b)
+			}
+		})
+	}
+}
+
+func TestCalendarDiffAcrossLocations(t *testing.T) {
+	east := time.FixedZone("east", 2*60*60)
+	start := time.Date(2024, 1, 1, 1, 0, 0, 0, east)
+	end := start.Add(59 * time.Minute).UTC()
+	for _, diff := range []func(time.Time, time.Time) int{MonthDiff, YearDiff} {
+		if a, b := diff(start, end), diff(end, start); a != 0 || b != 0 {
+			t.Errorf("59 minutes across New Year: forward %d, reverse %d; want 0, 0", a, b)
+		}
+	}
+	// January 31 to February 29 in UTC is February 1 to March 1 locally.
+	start = time.Date(2024, 2, 1, 1, 0, 0, 0, east)
+	end = time.Date(2024, 2, 29, 23, 0, 0, 0, time.UTC)
+	if a, b := MonthDiff(start, end), MonthDiff(end, start); a != 1 || b != -1 {
+		t.Errorf("local anniversary: forward %d, reverse %d; want 1, -1", a, b)
+	}
+}

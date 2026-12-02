@@ -58,3 +58,11 @@ func TestBuildTime(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildTimeUSWindows(t *testing.T) {
+	want := time.Date(2026, 12, 2, 15, 4, 5, 0, time.Local)
+	got, err := BuildTime("Wed 12/02/2026T15:04:05.00")
+	if err != nil || !got.Equal(want) {
+		t.Fatalf("got %v, %v; want %v", got, err, want)
+	}
+}

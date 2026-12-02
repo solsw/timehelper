@@ -45,7 +45,7 @@ type Date struct {
 | Function / Method | Description |
 | --- | --- |
 | `DateFromTime(t time.Time) Date` | Extracts the date part from `t`. |
-| `(d Date) Valid() error` | Reports whether `d` is a valid date. |
+| `(d Date) Valid() error` | Reports whether `d` is a valid Gregorian date. |
 | `(d Date) Time() time.Time` | `time.Time` for `d` (zero clock, UTC). |
 | `(d Date) TimeClock(c Clock) time.Time` | `time.Time` for `d` + `c` (zero nanoseconds, UTC). |
 
@@ -83,7 +83,7 @@ Durations missing from the standard `time` package:
 | Function | Description |
 | --- | --- |
 | `DurationHMS(hour, min, sec int) time.Duration` | Duration of `hour`h + `min`m + `sec`s. |
-| `MulDuration(mul float64, d time.Duration) time.Duration` | A specified multiple of `d`. |
+| `MulDuration(mul float64, d time.Duration) time.Duration` | Scales `d` by `mul`, truncating fractional nanoseconds toward zero. A multiplier of `1` preserves every nanosecond across the full duration range. |
 | `Days(d time.Duration) float64` | Duration as a floating-point number of `Day`s. |
 | `Weeks(d time.Duration) float64` | Duration as a floating-point number of `Week`s. |
 
@@ -103,14 +103,16 @@ Durations missing from the standard `time` package:
 
 ## Differences
 
-Each function returns the number of whole units in the difference (`t2 - t1`). If `t2` is before `t1`, a non-zero result is negative.
+Each function counts whole units from `t1` to `t2`. Reversing the arguments reverses the sign.
 
 | Function | Description |
 | --- | --- |
-| `DayDiff(t1, t2 time.Time) int` | Whole days between `t1` and `t2`. |
-| `WeekDiff(t1, t2 time.Time) int` | Whole weeks between `t1` and `t2`. |
-| `MonthDiff(t1, t2 time.Time) int` | Whole months between `t1` and `t2`. |
-| `YearDiff(t1, t2 time.Time) int` | Whole years between `t1` and `t2`. |
+| `DayDiff(t1, t2 time.Time) int` | Counts complete 24-hour intervals. A span one nanosecond short of 24 hours gives `0`. |
+| `WeekDiff(t1, t2 time.Time) int` | Counts complete 168-hour intervals. |
+| `MonthDiff(t1, t2 time.Time) int` | Counts complete calendar months using the day of the month and local clock time in the earlier instant's time zone. |
+| `YearDiff(t1, t2 time.Time) int` | Counts complete calendar years using the same anniversary rule as `MonthDiff`. |
+
+For example, from January 31 at noon to February 28 at noon in the same year and zone, `MonthDiff` returns `0`. By March 1 at noon it returns `1`.
 
 ## Weekdays
 
@@ -124,14 +126,18 @@ Each function returns the number of whole units in the difference (`t2 - t1`). I
 | `FirstWeekdayInYear(year int, weekday time.Weekday) time.Time` | First occurrence of `weekday` in `year` (zero clock, UTC). |
 | `LastWeekdayInYear(year int, weekday time.Weekday) time.Time` | Last occurrence of `weekday` in `year` (zero clock, UTC). |
 
+`PrevClosestWeekday` and `NextClosestWeekday` search in the location of `t` and include `t` itself if its weekday matches. If a time-zone change skips an entire date, the search continues to the next occurrence in the requested direction. In `Pacific/Apia`, the closest Friday after Thursday, December 29, 2011 was January 6, 2012.
+
 ## Calendars
 
-Conversion between the [Julian](https://en.wikipedia.org/wiki/Julian_calendar) and [Gregorian](https://en.wikipedia.org/wiki/Gregorian_calendar) calendars.
+Each function validates its input using the source calendar's leap-year rules and returns an error for an invalid date or a date outside its inclusive range.
 
-| Function | Description |
+| Function | Supported input dates (inclusive) |
 | --- | --- |
-| `JulianToGregorian(julian Date) (Date, error)` | Converts a Julian date to a Gregorian date. Supported range: 1582-10-05 … 2200-02-14. |
-| `GregorianToJulian(gregorian Date) (Date, error)` | Converts a Gregorian date to a Julian date. Supported range: 1582-10-15 … 2200-02-28. |
+| `JulianToGregorian(julian Date) (Date, error)` | Julian October 5, 1582 through February 14, 2200. |
+| `GregorianToJulian(gregorian Date) (Date, error)` | Gregorian October 15, 1582 through February 28, 2200. |
+
+Julian February 29, 1900 converts to Gregorian March 13, 1900 and back. Pass Julian dates directly to `JulianToGregorian` because `Date.Valid` applies Gregorian rules.
 
 ## Easter
 
@@ -140,7 +146,9 @@ Easter dates are returned as Gregorian `Date`s, computed with Jean Meeus' [Astro
 | Function | Description |
 | --- | --- |
 | `CatholicEaster(year int) Date` | Gregorian date of Catholic Easter for `year`. |
-| `OrthodoxEaster(year int) Date` | Gregorian date of Orthodox Easter for `year`. |
+| `OrthodoxEaster(year int) Date` | Proleptic Gregorian date of Orthodox Easter for a positive year. Returns `Date{}` for a nonpositive year. |
+
+`OrthodoxEaster` also works outside the public calendar conversion range. For example, `OrthodoxEaster(2200)` returns April 6, 2200.
 
 ## Validation
 
@@ -151,7 +159,7 @@ Each `Valid…` function returns `nil` when the input is valid and a descriptive
 | `ValidMonth(month time.Month) error` | Reports whether `month` is valid. |
 | `ValidWeekday(weekday time.Weekday) error` | Reports whether `weekday` is valid. |
 | `ValidWeek(year, week int) error` | Reports whether `week` is valid for `year`. |
-| `ValidYMD(year int, month time.Month, day int) error` | Reports whether `year`, `month`, `day` form a valid date. |
+| `ValidYMD(year int, month time.Month, day int) error` | Reports whether `year`, `month`, `day` form a valid Gregorian date. |
 | `ValidHMS(hour, min, sec int) error` | Reports whether `hour`, `min`, `sec` form a valid clock time. |
 
 ## Marshaling helpers
@@ -193,7 +201,7 @@ type UnixMsec time.Time
 
 ## Build time
 
-`BuildTime` parses a build timestamp injected into the `main` package with `-ldflags` during the build, returning it as local time.
+`BuildTime` parses a timestamp embedded with `-ldflags`. It interprets the clock time in the running program's `time.Local` zone. The build commands below produce the same locale-independent format, such as `2026-12-02T15:04:05`.
 
 ```go
 func BuildTime(buildDateTimeStr string) (time.Time, error)
@@ -207,10 +215,11 @@ func BuildTime(buildDateTimeStr string) (time.Time, error)
 
 2. Add the `-X` linker flag to `go build`:
 
-   - **Windows:**
+   - **Windows (PowerShell):**
 
-     ```bat
-     go build -ldflags "-X 'main.buildDateTimeStr=%DATE%T%TIME%'"
+     ```powershell
+     $stamp = (Get-Date).ToString('s')
+     go build -ldflags "-X main.buildDateTimeStr=$stamp"
      ```
 
    - **Linux:**
@@ -224,3 +233,5 @@ func BuildTime(buildDateTimeStr string) (time.Time, error)
    ```go
    t, err := timehelper.BuildTime(buildDateTimeStr)
    ```
+
+For existing Windows builds, `BuildTime` also accepts timestamps such as `2.01.2006T15:04:05` (day first) and `Wed 12/02/2026T15:04:05.00` (US month first). Empty or unrecognized input returns an error.

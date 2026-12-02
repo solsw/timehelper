@@ -10,7 +10,8 @@ import (
 //
 // First, declare 'var buildDateTimeStr string' in the 'main' package.
 // Then, add '-ldflags' build flag to 'go build' command.
-// Under Windows: -ldflags "-X 'main.buildDateTimeStr=%DATE%T%TIME%'".
+// In PowerShell, set $stamp = (Get-Date).ToString('s') and build with
+// go build -ldflags "-X main.buildDateTimeStr=$stamp".
 // Under Linux: -ldflags "-X 'main.buildDateTimeStr=$(date +%Y-%m-%dT%H:%M:%S)'".
 func BuildTime(buildDateTimeStr string) (time.Time, error) {
 	if cidx := strings.LastIndex(buildDateTimeStr, ","); cidx >= 0 {
@@ -20,15 +21,14 @@ func BuildTime(buildDateTimeStr string) (time.Time, error) {
 	if buildDateTimeStr == "" {
 		return time.Time{}, errors.New("empty buildDateTimeStr")
 	}
-	// try to parse buildDateTimeStr set under Linux: 'buildDateTimeStr=$(date +%Y-%m-%dT%H:%M:%S)'
-	t, err := time.ParseInLocation("2006-01-02T15:04:05", buildDateTimeStr, time.Local)
-	if err == nil {
-		return t, nil
-	}
-	// try to parse buildDateTimeStr set under Windows: 'buildDateTimeStr=%DATE%T%TIME%'
-	t, err = time.ParseInLocation("2.01.2006T15:04:05", buildDateTimeStr, time.Local)
-	if err == nil {
-		return t, nil
+	for _, layout := range []string{
+		"2006-01-02T15:04:05",
+		"2.01.2006T15:04:05",     // Legacy Windows day.month.year.
+		"Mon01/02/2006T15:04:05", // Legacy US Windows weekday and month/day/year.
+	} {
+		if t, err := time.ParseInLocation(layout, buildDateTimeStr, time.Local); err == nil {
+			return t, nil
+		}
 	}
 	return time.Time{}, errors.New("wrong buildDateTimeStr")
 }

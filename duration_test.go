@@ -183,3 +183,21 @@ func TestWeeks(t *testing.T) {
 		})
 	}
 }
+
+func TestMulDurationLargeValues(t *testing.T) {
+	const longest time.Duration = 1<<63 - 1
+	for _, tc := range []struct {
+		mul     float64
+		d, want time.Duration
+	}{
+		{1, longest, longest},
+		{-1, longest, -longest},
+		{0.5, longest, longest / 2},
+		{0.5, -longest, -longest / 2},
+		{2, longest / 2, longest - 1},
+	} {
+		if got := MulDuration(tc.mul, tc.d); got != tc.want {
+			t.Errorf("MulDuration(%v, %d) = %d; want %d", tc.mul, tc.d, got, tc.want)
+		}
+	}
+}

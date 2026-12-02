@@ -40,7 +40,7 @@ func PrevClosestWeekday(t time.Time, weekday time.Weekday) time.Time {
 	if d > 0 {
 		d -= 7
 	}
-	return t.AddDate(0, 0, d)
+	return weekdayAtOffset(t, weekday, d, -7)
 }
 
 // NextClosestWeekday returns date of the 'weekday' closest to 't' and not before 't'.
@@ -52,7 +52,32 @@ func NextClosestWeekday(t time.Time, weekday time.Weekday) time.Time {
 	if d < 0 {
 		d += 7
 	}
-	return t.AddDate(0, 0, d)
+	return weekdayAtOffset(t, weekday, d, 7)
+}
+
+func weekdayAtOffset(t time.Time, weekday time.Weekday, days, weekStep int) time.Time {
+	for {
+		candidate := t.AddDate(0, 0, days)
+		if candidate.Weekday() == weekday || weekday < time.Sunday || weekday > time.Saturday {
+			return candidate
+		}
+		// A clock change can move a nonexistent local time across midnight.
+		// Use the adjacent transition if part of the target date still exists.
+		year, month, day := t.Date()
+		target := DateFromTime(TimeYMD(year, month, day+days))
+		start, end := candidate.ZoneBounds()
+		if !end.IsZero() && DateFromTime(end) == target {
+			return end
+		}
+		if !start.IsZero() {
+			last := start.Add(-time.Nanosecond)
+			if DateFromTime(last) == target {
+				return last
+			}
+		}
+		// The entire civil date was skipped. Try the same weekday a week away.
+		days += weekStep
+	}
 }
 
 // FirstWeekdayInYear returns the first occurrence of the 'weekday' in the 'year'.

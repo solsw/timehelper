@@ -1,6 +1,8 @@
 package timehelper
 
 import (
+	"math"
+	"math/big"
 	"time"
 )
 
@@ -22,7 +24,22 @@ func DurationHMS(hour, min, sec int) time.Duration {
 
 // MulDuration returns [time.Duration] that represents a specified multiple of 'd'.
 func MulDuration(mul float64, d time.Duration) time.Duration {
-	return time.Duration(mul * float64(d))
+	if mul == 1 {
+		return d
+	}
+	product := mul * float64(d)
+	const exactIntegerLimit = 1 << 53
+	if (d >= -exactIntegerLimit && d <= exactIntegerLimit && math.Abs(product) < exactIntegerLimit) ||
+		math.IsInf(product, 0) || math.IsNaN(product) {
+		return time.Duration(product)
+	}
+	// A 64-bit duration times a 53-bit float significand fits exactly in
+	// 117 bits. Keep those bits until truncating to whole nanoseconds.
+	var exact big.Float
+	exact.SetPrec(117).SetInt64(int64(d))
+	exact.Mul(&exact, big.NewFloat(mul))
+	ns, _ := exact.Int64()
+	return time.Duration(ns)
 }
 
 // Days returns the duration as a floating point number of [Day] s.
